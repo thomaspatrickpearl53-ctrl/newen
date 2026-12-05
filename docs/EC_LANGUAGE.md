@@ -270,8 +270,85 @@ self.Owner:ViewPunch(Angle(-2, 0, 0))
 | `visual` | things drawn on screen (HUD) | Decided, after weapon |
 | `entity` | a scripted entity (`ENT`): pickups, chargers, buttons | Decided, after weapon |
 | `gamerules` | game rules | Decided, after weapon |
+| `script` | general scripting: things that happen on keys, game events and timers (below) | Decided |
 
-Each type has its own settings and commands. This spec only covers `weapon` so far.
+Each type has its own settings and commands. This spec covers `weapon` and `script` so far.
+
+### `type:script`
+
+**Decided:** a script works like a weapon, except an action is started by a key, a game event, a timer or
+a console command. It needs no weapon in hand.
+
+```
+type:script
+
+actions:welcome*medkit*zombies
+hold:used(0-1)*kills(0-100)
+
+welcome
+when:mapstart
+caption:"Welcome to my map"
+done
+
+medkit
+keybind:H
+if(=1)used:
+message:"Already used"
+done
+.
+add(25)health
+sound:"items/smallmedkit1.wav"
+add(1)used
+done
+
+zombies
+when:npckilled
+add(1)kills
+if(=10)kills:
+trigger:"secret_door"
+.
+done
+```
+
+**Decided:** what starts an action. Each action has one of these:
+
+| Line | Runs the action |
+|---|---|
+| `keybind:H` | when the key is pressed (and its `release:` part when it's let go) |
+| `when:mapstart` | when a map has loaded |
+| `when:playerspawn` | when the player spawns |
+| `when:npckilled` | when a monster dies |
+| `every:5` | every 5 seconds |
+| `consolecmd:"heal"` | when `heal` is typed in the console (it becomes a new console command) |
+
+**Decided:** these steps, along with `sound:`, `command:`, `if`, `wait:`, `done`, `add`, `take`, `fill` and
+`lua:` from the weapon type:
+
+| Line | Does |
+|---|---|
+| `message:"text"` | text in the middle of the screen |
+| `caption:"text"` | a caption at the bottom of the screen |
+| `print:"text"` | text in the console, for testing |
+| `give:weapon_mygun` | gives the player a weapon (Half-Life's own or an `.ec` one) |
+| `spawn:monster_zombie` | spawns something a few feet in front of the player |
+| `trigger:"name"` | fires the map entities with that name, as a button would |
+| `explode(damage*radius)` | an explosion where the player is looking. Radius in feet |
+| `shake:strength` | shakes the screen |
+| `fade:red` | flashes the screen a color |
+| `random(1-6)hold` | puts a random number from 1 to 6 in a hold |
+| `set(5)hold` | sets a hold to a number |
+| `teleport:"name"` | moves the player to the map entity with that name (for example an `info_target`) |
+| `changemap:c1a1` | changes to that map |
+
+- **Decided:** the player's `health`, `armor` and `speed` are built-in holds that every type can use, for
+  example `add(25)health` or `if(<20)health:`.
+- **Proposed:** `set(...)` and `random(...)` also work in the weapon type.
+- **Proposed:** `teleport:` can also take a place in feet, `teleport(10*20*5)`, but a named spot is easier
+  because the modder doesn't need to look up numbers.
+- **Proposed:** `changemap:` works like Half-Life's `changelevel`: the player keeps their weapons and
+  health, and the `.ec` holds of weapons go with them.
+- **Open:** whether a script's holds reset on a new map or carry over. Suggestion: they carry over
+  through level changes and saved games, and reset on a new game.
 
 **Open:** an ammo pickup (`entity`) has to add to one weapon's hold, because holds belong to their
 weapon. How it names the weapon and hold is to be settled with `entity`.
