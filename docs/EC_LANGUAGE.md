@@ -93,8 +93,8 @@ This gun:
   Lua files, and `lua_reload` picks up changes.
 - **Decided:** the file starts with its settings (section 3), then a blank line before each action block
   (section 4).
-- **Proposed:** a line starting with `//` is a comment, as in newen's console config files.
-- **Proposed:** a mistake stops the file from loading and prints the file name, line number and what's
+- **Decided:** a line starting with `//` is a comment, as in newen's console config files.
+- **Decided:** a mistake stops the file from loading and prints the file name, line number and what's
   wrong to the console. The compiled Lua keeps each step on the same line as in the `.ec` file, so a Lua
   error also points at the right `.ec` line.
 
@@ -109,9 +109,9 @@ Settings are `name:value` lines at the top of the file.
 | `actions:a*b*c` | everything the mod can do, separated by `*`. Each one gets its own block | Decided |
 | `hold:name(start-max)*...` | the mod's numbers, separated by `*` | Decided |
 | `link:hold(thing)*...` | ties holds to things in the game, separated by `*` (below) | Decided |
-| `name:"text"` | the name in the weapon menu | Proposed |
-| `slot:2`, `slotpos:3` | the column (the number key) and place in the weapon menu | Proposed |
-| `worldmodel:"path"` | the model lying on the floor | Proposed |
+| `name:"text"` | the name in the weapon menu | Decided |
+| `slot:2`, `slotpos:3` | the column (the number key) and place in the weapon menu | Decided |
+| `worldmodel:"path"` | the model lying on the floor | Decided |
 
 ### Holds
 
@@ -163,7 +163,7 @@ the hold: when the hold changes, the game thing changes with it.
   is the gun's fire rate, and the reload's `wait:3` stops shooting during the reload.
 - **Decided:** other actions can still start while something is waiting. For example, the player can aim
   during a reload.
-- **Proposed:** an action can't start again while it's still waiting itself, so pressing R twice doesn't
+- **Decided:** an action can't start again while it's still waiting itself, so pressing R twice doesn't
   start two reloads.
 - **Open:** what happens to a waiting action when the weapon is put away? I'd suggest it's cancelled.
 
@@ -225,7 +225,7 @@ take(1)aimed
 done
 ```
 
-- **Proposed:** an `if` can go inside another `if`. Each one ends with its own `.`.
+- **Decided:** an `if` can go inside another `if`. Each one ends with its own `.`.
 
 ### `release:`
 
@@ -469,5 +469,4 @@ end
 4. Whether a weapon being put away cancels its waiting actions (section 4).
 5. Whether a short-range hit (like `quickmelee`) should leave bullet holes and blood like a shot does.
    Suggestion: yes for blood, no bullet hole when the range is short.
-6. How the proposed rules (`name:`, `slot:`, comments, nested `if`, errors) should look.
-7. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
+6. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
