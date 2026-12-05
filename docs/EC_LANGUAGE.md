@@ -18,6 +18,7 @@ viewmodel:"modname/models/gun.mdl"
 
 actions:fire*fire2*reload*aim*quickmelee
 hold:aimed(0-1)*ammo(7-7)*reserve(21-35)*altammo(3-3)
+link:ammo(hudclip)*reserve(hudammo)*altammo(hudalt)*aimed(zoom:40)
 
 fire
 if(=0)ammo:
@@ -80,7 +81,8 @@ This gun:
 - fires with MOUSE1 every 0.2 seconds while it has ammo
 - fires a short, strong shot with MOUSE2 while it has altammo
 - reloads from `reserve` with R
-- aims while MOUSE3 is held
+- aims while MOUSE3 is held, zooming the view to 40 degrees
+- shows `ammo`, `reserve` and `altammo` on Half-Life's ammo counter
 - hits at close range with V, then can't shoot for a second
 
 ## 2. The file
@@ -106,6 +108,7 @@ Settings are `name:value` lines at the top of the file.
 | `viewmodel:"path"` | the model in the player's hands | Decided |
 | `actions:a*b*c` | everything the mod can do, separated by `*`. Each one gets its own block | Decided |
 | `hold:name(start-max)*...` | the mod's numbers, separated by `*` | Decided |
+| `link:hold(thing)*...` | ties holds to things in the game, separated by `*` (below) | Decided |
 | `name:"text"` | the name in the weapon menu | Proposed |
 | `slot:2`, `slotpos:3` | the column (the number key) and place in the weapon menu | Proposed |
 | `worldmodel:"path"` | the model lying on the floor | Proposed |
@@ -119,6 +122,21 @@ Settings are `name:value` lines at the top of the file.
   Names like `ammo` and `reserve` are ordinary hold names chosen by the modder, not special words.
 - **Proposed:** a hold can't go below 0, and `add`/`take` stop at 0 and at the max.
 - **Proposed:** holds are saved with the game and kept through level changes, like a Lua weapon's own data.
+
+### Links
+
+**Decided:** the `link:` line, right under `hold:`, ties a hold to something in the game. The game follows
+the hold: when the hold changes, the game thing changes with it.
+
+| Link | What it does |
+|---|---|
+| `ammo(hudclip)` | the hold is the big number on Half-Life's ammo counter (rounds in the gun) |
+| `reserve(hudammo)` | the hold is the number next to it (spare rounds) |
+| `altammo(hudalt)` | the hold is the secondary ammo counter, like the MP5's grenades |
+| `aimed(zoom:40)` | while the hold is above 0 the view zooms to a 40 degree field of view. **Decided:** the modder sets the number |
+
+- **Proposed:** a hold links to one thing, and each thing links to one hold.
+- **Proposed:** links only work while the weapon is in hand. Putting the weapon away zooms back out.
 
 ## 4. Actions
 
@@ -161,6 +179,7 @@ Settings are `name:value` lines at the top of the file.
 | `fill(hold)source` | fills a hold to its max with what `source` has, taking it from `source` | Decided |
 | `range:1000`, `damage:20` | the action shoots a bullet with this range (in feet) and damage | Decided |
 | `wait:3` | the lines after it happen 3 seconds later | Decided |
+| `command:"text"` | runs a console command, as if typed in the console | Decided |
 | `done` | ends the action | Decided |
 
 **Decided:** `range:` and `damage:` describe one shot, fired together with the rest of its part of the
@@ -171,6 +190,15 @@ action.
 - **Open:** what happens if only one of them is given? I'd suggest a default range of 700 feet (8400
   units, across any map).
 - **Open:** spread, more than one pellet (shotguns), and view kick.
+
+### `command:`
+
+**Decided:** `command:"impulse 101"` runs a game console command, the same as typing it in the console.
+Several can go in one line separated by `;`, as in the console.
+
+- **Proposed:** a command that needs cheats (`sv_cheats 1`) still needs them from a script.
+- **Open:** whether some commands should be refused from a script (`quit`, `bind`, `exec`, ...), so a mod
+  someone downloads can't quit the game or rebind their keys. Suggestion: refuse a short list of them.
 
 ### `if`
 
@@ -258,6 +286,9 @@ weapon. How it names the weapon and hold is to be settled with `entity`.
 - Holds live in the weapon's own table (`self.ec`), which newen already saves with the game.
 - `sound:` becomes `self:EmitSound`, `animplay:` becomes `self:SendWeaponAnim`, and `range:`/`damage:`
   become `self:ShootBullet{ distance, damage }`, with the range turned from feet into units (x 12).
+- `link:` is checked every frame while the weapon is in hand: the HUD clip and ammo go to the client's
+  ammo counter, and `zoom` sets the field of view through the `CalcView` hook.
+- `command:` becomes `RunConsoleCommand`.
 - `wait:` becomes a timer on the map's clock (`ServerTime`). The waiting state blocks `PrimaryAttack` and
   `SecondaryAttack` through `SetNextPrimaryFire`/`SetNextSecondaryFire`.
 - A custom action with a `keybind:` becomes a pair of console commands, `+<class>_<action>` and
@@ -279,7 +310,8 @@ end
 
 ## 9. Open questions
 
-1. Which holds the HUD's ammo display shows. Suggestion: a `hud:ammo*reserve` setting (clip, then spare).
+1. Which commands `command:` refuses (section 5). Suggestion: `quit`, `bind`, `unbind`, `exec`, `alias`
+   and anything that writes files.
 2. What the "click" on an empty gun is. Suggestion: nothing unless the modder adds `sound:` in the `if`.
 3. Defaults for range, plus spread, pellets and view kick (section 5).
 4. Whether a weapon being put away cancels its waiting actions (section 4).
