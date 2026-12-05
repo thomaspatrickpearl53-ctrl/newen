@@ -1,0 +1,276 @@
+# EC: a simple language for newen mods
+
+EC is a small language for making newen mods without writing Lua. An `.ec` file compiles into Lua when the
+engine loads it, so modders get no extra build step. This document is the spec as agreed with the owner on
+2026-12-05. Nothing is built yet.
+
+Each rule is marked:
+- **Decided**: the owner chose it.
+- **Proposed**: a suggestion that fills a gap. The owner hasn't confirmed it yet.
+- **Open**: a question still to settle (listed again in section 9).
+
+## 1. A whole weapon
+
+```
+type:weapon
+
+viewmodel:"modname/models/gun.mdl"
+
+actions:fire*fire2*reload*aim
+hold:aimed(0-1)*ammo(7-7)*reserve(21-35)*altammo(3-3)
+
+fire
+if(=0)ammo:
+done
+.
+keybind:MOUSE1
+sound:"modname/sounds/fire.wav"
+animplay:fire
+take(1)ammo
+range:1000
+damage:20
+wait:0.2
+done
+
+fire2
+if(=0)altammo:
+done
+.
+keybind:MOUSE2
+sound:"modname/sounds/fire2.wav"
+animplay:altfire
+take(1)altammo
+range:10
+damage:70
+wait:0.5
+done
+
+reload
+if(=7)ammo:
+done
+.
+if(=0)reserve:
+done
+.
+keybind:R
+sound:"modname/sounds/reload.wav"
+animplay:reload
+wait:3
+fill(ammo)reserve
+done
+
+aim
+keybind:MOUSE3
+add(1)aimed
+release:
+take(1)aimed
+.
+done
+```
+
+This gun:
+- fires with MOUSE1 every 0.2 seconds while it has ammo
+- fires a short, strong shot with MOUSE2 while it has altammo
+- reloads from `reserve` with R
+- aims while MOUSE3 is held
+
+## 2. The file
+
+- **Decided:** the extension is `.ec`.
+- **Proposed:** files go where the matching Lua file would go, and the file name is the class name. For
+  example `lua/weapons/weapon_mygun.ec` becomes the weapon `weapon_mygun`. They load at the same time as
+  Lua files, and `lua_reload` picks up changes.
+- **Decided:** the file starts with its settings (section 3), then a blank line before each action block
+  (section 4).
+- **Proposed:** a line starting with `//` is a comment, as in newen's console config files.
+- **Proposed:** a mistake stops the file from loading and prints the file name, line number and what's
+  wrong to the console. The compiled Lua keeps each step on the same line as in the `.ec` file, so a Lua
+  error also points at the right `.ec` line.
+
+## 3. Settings
+
+Settings are `name:value` lines at the top of the file.
+
+| Setting | Meaning | |
+|---|---|---|
+| `type:weapon` | the kind of mod; it decides which commands the file can use | Decided |
+| `viewmodel:"path"` | the model in the player's hands | Decided |
+| `actions:a*b*c` | everything the mod can do, separated by `*`. Each one gets its own block | Decided |
+| `hold:name(start-max)*...` | the mod's numbers, separated by `*` | Decided |
+| `name:"text"` | the name in the weapon menu | Proposed |
+| `slot:2`, `slotpos:3` | the column (the number key) and place in the weapon menu | Proposed |
+| `worldmodel:"path"` | the model lying on the floor | Proposed |
+
+### Holds
+
+**Decided:** a hold is a number that belongs to the mod. `ammo(7-7)` starts at 7 and can't go over 7, and
+`aimed(0-1)` starts at 0 and can't go over 1. A hold used as on/off is 0 for off and 1 for on.
+
+- **Decided:** every hold belongs to its own weapon. Two guns that both have `ammo` each have their own.
+  Names like `ammo` and `reserve` are ordinary hold names chosen by the modder, not special words.
+- **Proposed:** a hold can't go below 0, and `add`/`take` stop at 0 and at the max.
+- **Proposed:** holds are saved with the game and kept through level changes, like a Lua weapon's own data.
+
+## 4. Actions
+
+**Decided:** an action block is:
+1. a blank line
+2. the action's name, as listed in `actions:`
+3. one setting or step per line
+4. `done`
+
+**Decided:** every line in an action happens at once, unless a `wait:` comes between lines.
+
+### Built-in and custom actions
+
+- `fire`, `fire2` and `reload` are built in. They run from the player's own attack, secondary attack and
+  reload keys.
+- **Decided:** any other name (`aim`, `quickmelee`...) is a custom action. Its `keybind:` decides the key.
+- **Decided:** `keybind:` is a default key the player can rebind. On `fire`, `fire2` and `reload` it does
+  nothing extra, because those already follow the player's own attack and reload keys.
+
+### Waiting
+
+- **Decided:** `wait:3` makes the lines after it happen 3 seconds later.
+- **Decided:** while any action is waiting, `fire` and `fire2` can't start. A `wait:` at the end of `fire`
+  is the gun's fire rate, and the reload's `wait:3` stops shooting during the reload.
+- **Decided:** other actions can still start while something is waiting. For example, the player can aim
+  during a reload.
+- **Proposed:** an action can't start again while it's still waiting itself, so pressing R twice doesn't
+  start two reloads.
+- **Open:** what happens to a waiting action when the weapon is put away? I'd suggest it's cancelled.
+
+## 5. Steps and checks
+
+| Line | Does | |
+|---|---|---|
+| `sound:"path"` | plays a sound from the player | Decided |
+| `animplay:name` | plays the view model's animation of that name | Decided |
+| `take(1)hold` | takes 1 from a hold | Decided |
+| `add(1)hold` | adds 1 to a hold | Decided |
+| `fill(hold)` / `fill(a*b)` | fills holds to their max for free | Decided |
+| `fill(hold)source` | fills a hold to its max with what `source` has, taking it from `source` | Decided |
+| `range:1000`, `damage:20` | the action shoots a bullet with this range and damage | Decided |
+| `wait:3` | the lines after it happen 3 seconds later | Decided |
+| `done` | ends the action | Decided |
+
+**Decided:** `range:` and `damage:` describe one shot, fired together with the rest of its part of the
+action.
+- **Open:** what happens if only one of them is given? I'd suggest a default range of 8192 (across the map).
+- **Open:** spread, more than one pellet (shotguns), and view kick.
+
+### `if`
+
+```
+if(=0)ammo:
+done
+.
+```
+
+- **Decided:** `if(test)hold:` checks a hold. The lines after it, up to a line with only `.`, run only when
+  the check is true.
+- **Decided:** a test is `=`, `<`, `>` or `!=` followed by a number, for example `if(<3)ammo:`.
+- **Decided:** `done` inside an `if` ends the whole action early. The lines after the `.` don't run. That
+  gives an "else": the lines after the `.` run only when the `if` didn't end the action. A toggle:
+
+```
+aim
+keybind:MOUSE3
+if(=0)aimed:
+add(1)aimed
+done
+.
+take(1)aimed
+done
+```
+
+- **Proposed:** an `if` can go inside another `if`. Each one ends with its own `.`.
+
+### `release:`
+
+```
+aim
+keybind:MOUSE3
+add(1)aimed
+release:
+take(1)aimed
+.
+done
+```
+
+- **Decided:** in an action, the lines before `release:` run when the key is pressed. The lines between
+  `release:` and `.` run when the key is let go. This lets a modder choose hold-to-aim (above) or a
+  toggle (the `if` example).
+- **Proposed:** `release:` only works in custom actions. `fire`, `fire2` and `reload` run for as long as
+  their key is held, so they don't need it.
+
+## 6. `lua:` blocks
+
+**Decided:** plain Lua can go in a `lua:` block that ends with a line holding only `.`. It's for things EC
+can't do yet.
+
+```
+lua:
+self.Owner:ViewPunch(Angle(-2, 0, 0))
+.
+```
+
+- **Proposed:** inside an action, a `lua:` block runs as a step. `self` is the weapon, and holds are
+  `self.ec.<name>`. At the top of the file, it runs once when the file loads.
+- **Open:** Lua uses `.` in its code (`self.Owner`), and a line with only `.` ends the block. That's
+  never valid Lua, so it can't clash, but a modder can't write a `lua:` block that needs a line holding only
+  `.`.
+
+## 7. Types
+
+| Type | Becomes | |
+|---|---|---|
+| `weapon` | a Lua weapon (`SWEP`, see `docs/SWEP_PLAN.md`) | Decided, first |
+| `visual` | things drawn on screen (HUD) | Decided, after weapon |
+| `entity` | a scripted entity (`ENT`): pickups, chargers, buttons | Decided, after weapon |
+| `gamerules` | game rules | Decided, after weapon |
+
+Each type has its own settings and commands. This spec only covers `weapon` so far.
+
+**Open:** an ammo pickup (`entity`) has to add to one weapon's hold, because holds belong to their
+weapon. How it names the weapon and hold is to be settled with `entity`.
+
+## 8. How it compiles (for whoever builds it)
+
+- **Proposed:** the compiler is written in Lua, in `base/lua/includes/`, and hooks into the loader. A `.ec`
+  file is read, turned into Lua text and run like any Lua file. It's clean-room work: no code from other
+  projects.
+- `type:weapon` makes a `SWEP` table. `fire` becomes `SWEP:PrimaryAttack()`, `fire2` becomes
+  `SWEP:SecondaryAttack()` and `reload` becomes `SWEP:Reload()`.
+- Holds live in the weapon's own table (`self.ec`), which newen already saves with the game.
+- `sound:` becomes `self:EmitSound`, `animplay:` becomes `self:SendWeaponAnim`, and `range:`/`damage:`
+  become `self:ShootBullet{ distance, damage }`.
+- `wait:` becomes a timer on the map's clock (`ServerTime`). The waiting state blocks `PrimaryAttack` and
+  `SecondaryAttack` through `SetNextPrimaryFire`/`SetNextSecondaryFire`.
+- A custom action with a `keybind:` becomes a pair of console commands, `+<class>_<action>` and
+  `-<class>_<action>`, like Half-Life's `+attack`. The key is bound to it unless the player already bound
+  that key. The press runs the action, and the release runs its `release:` part. They only do something
+  while the weapon is in hand.
+- **Example:** the `fire` block from section 1 becomes roughly:
+
+```lua
+function SWEP:PrimaryAttack()
+	if self.ec.ammo == 0 then return end
+	self:EmitSound("modname/sounds/fire.wav")
+	self:SendWeaponAnim("fire")
+	ec.take(self, "ammo", 1)
+	self:ShootBullet{ distance = 1000, damage = 20 }
+	ec.wait(self, 0.2)
+end
+```
+
+## 9. Open questions
+
+1. Which holds the HUD's ammo display shows. Suggestion: a `hud:ammo*reserve` setting (clip, then spare).
+2. What the "click" on an empty gun is. Suggestion: nothing unless the modder adds `sound:` in the `if`.
+3. Defaults for range, plus spread, pellets and view kick (section 5).
+4. Whether a weapon being put away cancels its waiting actions (section 4).
+5. How ammo pickups name a weapon's hold (section 7).
+6. How `quickmelee` is written: a hit at short range. `range:` and `damage:` may already be enough.
+7. How the proposed rules (`name:`, `slot:`, comments, nested `if`, errors) should look.
+8. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
