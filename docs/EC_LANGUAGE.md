@@ -16,7 +16,7 @@ type:weapon
 
 viewmodel:"modname/models/gun.mdl"
 
-actions:fire*fire2*reload*aim
+actions:fire*fire2*reload*aim*quickmelee
 hold:aimed(0-1)*ammo(7-7)*reserve(21-35)*altammo(3-3)
 
 fire
@@ -66,6 +66,14 @@ release:
 take(1)aimed
 .
 done
+
+quickmelee
+keybind:V
+animplay:melee
+range:10
+damage:50
+wait:1
+done
 ```
 
 This gun:
@@ -73,6 +81,7 @@ This gun:
 - fires a short, strong shot with MOUSE2 while it has altammo
 - reloads from `reserve` with R
 - aims while MOUSE3 is held
+- hits at close range with V, then can't shoot for a second
 
 ## 2. The file
 
@@ -271,6 +280,7 @@ end
 3. Defaults for range, plus spread, pellets and view kick (section 5).
 4. Whether a weapon being put away cancels its waiting actions (section 4).
 5. How ammo pickups name a weapon's hold (section 7).
-6. How `quickmelee` is written: a hit at short range. `range:` and `damage:` may already be enough.
+6. Whether a short-range hit (like `quickmelee`) should leave bullet holes and blood like a shot does.
+   Suggestion: yes for blood, no bullet hole when the range is short.
 7. How the proposed rules (`name:`, `slot:`, comments, nested `if`, errors) should look.
 8. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
