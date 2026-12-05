@@ -287,7 +287,7 @@ message:"Find the gun!"
 done
 ```
 
-- **Proposed:** a file includes at most one of `weapon`, `entity`, `visual` and `gamerules`, because each
+- **Decided:** a file includes at most one of `weapon`, `entity`, `visual` and `gamerules`, because each
   of those makes one thing in the game. `script` can go with any of them, or on its own.
 - **Proposed:** when two types have a command with the same name, it does what the main type (the one that
   isn't `script`) says. For example `sound:` in a weapon plays from the player holding it.
