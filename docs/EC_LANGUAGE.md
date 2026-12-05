@@ -430,7 +430,7 @@ done
   `if` can check it first: `if(=0)weapon_mygun.reserve:` reads another weapon's hold the same way.
 - **Proposed:** entities don't follow the player to the next map (newen's Lua entities don't).
 - **Decided:** no moving entities (doors, lifts) or monsters for now.
-- **Open:** an FGD file, so Hammer lists the entity and its holds. The compiler could write one.
+- **Decided:** no FGD file for Hammer.
 
 ## 8. How it compiles (for whoever builds it)
 
@@ -471,8 +471,7 @@ end
 2. What the "click" on an empty gun is. Suggestion: nothing unless the modder adds `sound:` in the `if`.
 3. Defaults for range, plus spread, pellets and view kick (section 5).
 4. Whether a weapon being put away cancels its waiting actions (section 4).
-5. Whether the compiler writes an FGD file for Hammer (section 7).
-6. Whether a short-range hit (like `quickmelee`) should leave bullet holes and blood like a shot does.
+5. Whether a short-range hit (like `quickmelee`) should leave bullet holes and blood like a shot does.
    Suggestion: yes for blood, no bullet hole when the range is short.
-7. How the proposed rules (`name:`, `slot:`, comments, nested `if`, errors) should look.
-8. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
+6. How the proposed rules (`name:`, `slot:`, comments, nested `if`, errors) should look.
+7. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
