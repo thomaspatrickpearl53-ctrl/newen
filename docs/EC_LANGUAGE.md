@@ -12,7 +12,7 @@ Each rule is marked:
 ## 1. A whole weapon
 
 ```
-type:weapon
+include:weapon
 
 viewmodel:"modname/models/gun.mdl"
 
@@ -104,7 +104,7 @@ Settings are `name:value` lines at the top of the file.
 
 | Setting | Meaning | |
 |---|---|---|
-| `type:weapon` | the kind of mod; it decides which commands the file can use | Decided |
+| `include:weapon*script` | the kinds of mod the file is, separated by `*`; they decide which commands it can use (section 7) | Decided |
 | `viewmodel:"path"` | the model in the player's hands | Decided |
 | `actions:a*b*c` | everything the mod can do, separated by `*`. Each one gets its own block | Decided |
 | `hold:name(start-max)*...` | the mod's numbers, separated by `*` | Decided |
@@ -274,13 +274,31 @@ self.Owner:ViewPunch(Angle(-2, 0, 0))
 
 Each type has its own settings and commands. This spec covers `weapon` and `script` so far.
 
-### `type:script`
+**Decided:** the first line of a file is `include:` with the types it uses, separated by `*`. A file gets
+the commands of every type it includes. `script` can be added to any type, so a weapon can also react to
+game events:
+
+```
+include:weapon*script
+...
+announce
+when:mapstart
+message:"Find the gun!"
+done
+```
+
+- **Proposed:** a file includes at most one of `weapon`, `entity`, `visual` and `gamerules`, because each
+  of those makes one thing in the game. `script` can go with any of them, or on its own.
+- **Proposed:** when two types have a command with the same name, it does what the main type (the one that
+  isn't `script`) says. For example `sound:` in a weapon plays from the player holding it.
+
+### `include:script`
 
 **Decided:** a script works like a weapon, except an action is started by a key, a game event, a timer or
 a console command. It needs no weapon in hand.
 
 ```
-type:script
+include:script
 
 actions:welcome*medkit*zombies
 hold:used(0-1)*kills(0-100)
@@ -358,7 +376,7 @@ weapon. How it names the weapon and hold is to be settled with `entity`.
 - **Proposed:** the compiler is written in Lua, in `base/lua/includes/`, and hooks into the loader. A `.ec`
   file is read, turned into Lua text and run like any Lua file. It's clean-room work: no code from other
   projects.
-- `type:weapon` makes a `SWEP` table. `fire` becomes `SWEP:PrimaryAttack()`, `fire2` becomes
+- `include:weapon` makes a `SWEP` table. `fire` becomes `SWEP:PrimaryAttack()`, `fire2` becomes
   `SWEP:SecondaryAttack()` and `reload` becomes `SWEP:Reload()`.
 - Holds live in the weapon's own table (`self.ec`), which newen already saves with the game.
 - `sound:` becomes `self:EmitSound`, `animplay:` becomes `self:SendWeaponAnim`, and `range:`/`damage:`
