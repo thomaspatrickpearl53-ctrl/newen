@@ -381,11 +381,10 @@ size:2*2*1
 physics:on
 
 actions:pickup
-hold:amount(14-100)
 
 pickup
 when:touch
-give(amount)weapon_mygun.reserve
+give(14)weapon_mygun.reserve
 sound:"items/9mmclip1.wav"
 remove
 done
@@ -422,10 +421,7 @@ done
 | `sound:"path"` | plays from the entity, not the player |
 | `give(14)weapon_mygun.reserve` | adds 14 to the `reserve` hold of the weapon `weapon_mygun`, if the player has it |
 
-- **Decided:** mappers can change an entity's holds for each one they place: a key named after the hold
-  (`amount` = `28`) sets the hold's start for that one entity.
-- **Proposed:** a hold's name can go where a number goes, as in `give(amount)`, so the number the mapper set
-  is the one given.
+- **Decided:** mappers can't change an entity's holds in the map. Every entity of a class starts the same.
 - **Proposed:** if the player doesn't have the weapon, or its hold is full, `give(...)` does nothing. An
   `if` can check it first: `if(=0)weapon_mygun.reserve:` reads another weapon's hold the same way.
 - **Proposed:** entities don't follow the player to the next map (newen's Lua entities don't).
