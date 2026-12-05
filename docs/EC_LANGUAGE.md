@@ -272,7 +272,7 @@ self.Owner:ViewPunch(Angle(-2, 0, 0))
 | `gamerules` | game rules | Decided, after weapon |
 | `script` | general scripting: things that happen on keys, game events and timers (below) | Decided |
 
-Each type has its own settings and commands. This spec covers `weapon` and `script` so far.
+Each type has its own settings and commands. This spec covers `weapon`, `script` and `entity` so far.
 
 **Decided:** the first line of a file is `include:` with the types it uses, separated by `*`. A file gets
 the commands of every type it includes. `script` can be added to any type, so a weapon can also react to
@@ -368,8 +368,69 @@ done
 - **Open:** whether a script's holds reset on a new map or carry over. Suggestion: they carry over
   through level changes and saved games, and reset on a new game.
 
-**Open:** an ammo pickup (`entity`) has to add to one weapon's hold, because holds belong to their
-weapon. How it names the weapon and hold is to be settled with `entity`.
+### `include:entity`
+
+**Decided:** an entity is a thing in the world: a pickup, a health charger, a button, a breakable crate.
+Mappers place it in Hammer by its class (the file name), and `spawn:` puts one in the game.
+
+```
+include:entity
+
+model:"modname/models/ammobox.mdl"
+size:2*2*1
+physics:on
+
+actions:pickup
+hold:amount(14-100)
+
+pickup
+when:touch
+give(amount)weapon_mygun.reserve
+sound:"items/9mmclip1.wav"
+remove
+done
+```
+
+**Decided:** settings:
+
+| Line | Means |
+|---|---|
+| `model:"path"` | how it looks |
+| `size:w*l*h` | its box, in feet |
+| `solid:on` / `solid:off` | whether the player bumps into it |
+| `physics:on` | it falls and gets knocked around, like newen's physics props |
+| `health:50` | it can be damaged and breaks at 0. Without it, it can't be damaged |
+
+**Decided:** what starts an action:
+
+| Line | When |
+|---|---|
+| `when:spawn` | it appears |
+| `when:touch` | the player walks into it |
+| `when:use` | the player presses use on it |
+| `when:damaged` | it gets hit |
+| `when:destroyed` | its health runs out |
+| `when:triggered` | something in the map fires its name (a button or a trigger) |
+| `every:5` | every 5 seconds |
+
+**Decided:** steps: those of the script type, plus:
+
+| Line | Does |
+|---|---|
+| `remove` | the entity disappears |
+| `animplay:name` | plays the model's animation |
+| `sound:"path"` | plays from the entity, not the player |
+| `give(14)weapon_mygun.reserve` | adds 14 to the `reserve` hold of the weapon `weapon_mygun`, if the player has it |
+
+- **Decided:** mappers can change an entity's holds for each one they place: a key named after the hold
+  (`amount` = `28`) sets the hold's start for that one entity.
+- **Proposed:** a hold's name can go where a number goes, as in `give(amount)`, so the number the mapper set
+  is the one given.
+- **Proposed:** if the player doesn't have the weapon, or its hold is full, `give(...)` does nothing. An
+  `if` can check it first: `if(=0)weapon_mygun.reserve:` reads another weapon's hold the same way.
+- **Proposed:** entities don't follow the player to the next map (newen's Lua entities don't).
+- **Decided:** no moving entities (doors, lifts) or monsters for now.
+- **Open:** an FGD file, so Hammer lists the entity and its holds. The compiler could write one.
 
 ## 8. How it compiles (for whoever builds it)
 
@@ -410,7 +471,7 @@ end
 2. What the "click" on an empty gun is. Suggestion: nothing unless the modder adds `sound:` in the `if`.
 3. Defaults for range, plus spread, pellets and view kick (section 5).
 4. Whether a weapon being put away cancels its waiting actions (section 4).
-5. How ammo pickups name a weapon's hold (section 7).
+5. Whether the compiler writes an FGD file for Hammer (section 7).
 6. Whether a short-range hit (like `quickmelee`) should leave bullet holes and blood like a shot does.
    Suggestion: yes for blood, no bullet hole when the range is short.
 7. How the proposed rules (`name:`, `slot:`, comments, nested `if`, errors) should look.
