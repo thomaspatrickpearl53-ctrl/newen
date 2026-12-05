@@ -70,7 +70,7 @@ done
 quickmelee
 keybind:V
 animplay:melee
-range:10
+range:1
 damage:50
 wait:1
 done
@@ -159,13 +159,17 @@ Settings are `name:value` lines at the top of the file.
 | `add(1)hold` | adds 1 to a hold | Decided |
 | `fill(hold)` / `fill(a*b)` | fills holds to their max for free | Decided |
 | `fill(hold)source` | fills a hold to its max with what `source` has, taking it from `source` | Decided |
-| `range:1000`, `damage:20` | the action shoots a bullet with this range and damage | Decided |
+| `range:1000`, `damage:20` | the action shoots a bullet with this range (in feet) and damage | Decided |
 | `wait:3` | the lines after it happen 3 seconds later | Decided |
 | `done` | ends the action | Decided |
 
 **Decided:** `range:` and `damage:` describe one shot, fired together with the rest of its part of the
 action.
-- **Open:** what happens if only one of them is given? I'd suggest a default range of 8192 (across the map).
+- **Decided:** `range:` is in feet. Half-Life's maps are built at about 1 unit to an inch (a player is 72
+  units, 6 feet tall), so 1 foot is 12 units: `range:1` reaches 12 units, `range:1000` 12000.
+- **Proposed:** decimals are allowed (`range:2.5`).
+- **Open:** what happens if only one of them is given? I'd suggest a default range of 700 feet (8400
+  units, across any map).
 - **Open:** spread, more than one pellet (shotguns), and view kick.
 
 ### `if`
@@ -253,7 +257,7 @@ weapon. How it names the weapon and hold is to be settled with `entity`.
   `SWEP:SecondaryAttack()` and `reload` becomes `SWEP:Reload()`.
 - Holds live in the weapon's own table (`self.ec`), which newen already saves with the game.
 - `sound:` becomes `self:EmitSound`, `animplay:` becomes `self:SendWeaponAnim`, and `range:`/`damage:`
-  become `self:ShootBullet{ distance, damage }`.
+  become `self:ShootBullet{ distance, damage }`, with the range turned from feet into units (x 12).
 - `wait:` becomes a timer on the map's clock (`ServerTime`). The waiting state blocks `PrimaryAttack` and
   `SecondaryAttack` through `SetNextPrimaryFire`/`SetNextSecondaryFire`.
 - A custom action with a `keybind:` becomes a pair of console commands, `+<class>_<action>` and
@@ -268,7 +272,7 @@ function SWEP:PrimaryAttack()
 	self:EmitSound("modname/sounds/fire.wav")
 	self:SendWeaponAnim("fire")
 	ec.take(self, "ammo", 1)
-	self:ShootBullet{ distance = 1000, damage = 20 }
+	self:ShootBullet{ distance = 12000, damage = 20 }
 	ec.wait(self, 0.2)
 end
 ```
