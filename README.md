@@ -540,6 +540,34 @@ the Lua weapons away.
   in newen).
 - Single player only, like the rest of newen.
 
+### EC, the simple mod language
+
+EC files (`.ec`) make weapons, entities and scripts without writing Lua: settings, numbers called holds,
+and actions made of one step per line. They load like Lua files: `lua/weapons/<class>.ec`,
+`lua/entities/<class>.ec`, and scripts in `lua/autorun/`. A mistake prints the file, the line and what's
+wrong. The whole language is in `docs/EC_LANGUAGE.md`; examples (a pistol, an ammo box, a medkit script)
+are in `base/lua/examples/ec/`, each saying where to copy it.
+
+```
+include:weapon
+actions:fire
+hold:ammo(7-7)
+link:ammo(hudclip)
+
+fire
+if(=0)ammo:
+done
+.
+sound:"weapons/pl_gun3.wav"
+take(1)ammo
+range:1000
+damage:20
+wait:0.2
+done
+```
+
+A `keybind:` key can be changed with its cvar, `ec_key_<class>_<action> <key>`.
+
 ## Roadmap
 
 Phase 1, Half-Life runs:

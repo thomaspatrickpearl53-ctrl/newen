@@ -2,12 +2,14 @@
 
 EC is a small language for making newen mods without writing Lua. An `.ec` file compiles into Lua when the
 engine loads it, so modders get no extra build step. This document is the spec as agreed with the owner on
-2026-12-05. Nothing is built yet.
+2026-12-05. The first version is built for `weapon`, `script` and `entity`
+(`base/lua/includes/ec.lua`, examples in `base/lua/examples/ec/`). `visual` and `gamerules` aren't designed yet.
 
 Each rule is marked:
 - **Decided**: the owner chose it.
 - **Proposed**: a suggestion that fills a gap. The owner hasn't confirmed it yet.
-- **Open**: a question still to settle (listed again in section 9).
+- **Built** / **Not yet**: how the first version does it, where the owner hadn't decided.
+- **Open**: a question still to settle.
 
 ## 1. A whole weapon
 
@@ -88,9 +90,10 @@ This gun:
 ## 2. The file
 
 - **Decided:** the extension is `.ec`.
-- **Proposed:** files go where the matching Lua file would go, and the file name is the class name. For
-  example `lua/weapons/weapon_mygun.ec` becomes the weapon `weapon_mygun`. They load at the same time as
-  Lua files, and `lua_reload` picks up changes.
+- **Built:** files go where the matching Lua file would go, and the file name is the class name:
+  `lua/weapons/weapon_mygun.ec` becomes the weapon `weapon_mygun`, `lua/entities/ec_box.ec` the entity
+  `ec_box`, and a script goes in `lua/autorun/`. They load right after the Lua files of the same folder,
+  and `lua_reload` picks up changes. `lua_openscript myscript.ec` runs a script by hand.
 - **Decided:** the file starts with its settings (section 3), then a blank line before each action block
   (section 4).
 - **Decided:** a line starting with `//` is a comment, as in newen's console config files.
@@ -165,7 +168,7 @@ the hold: when the hold changes, the game thing changes with it.
   during a reload.
 - **Decided:** an action can't start again while it's still waiting itself, so pressing R twice doesn't
   start two reloads.
-- **Open:** what happens to a waiting action when the weapon is put away? I'd suggest it's cancelled.
+- **Built:** putting the weapon away cancels its waiting actions.
 
 ## 5. Steps and checks
 
@@ -187,9 +190,8 @@ action.
 - **Decided:** `range:` is in feet. Half-Life's maps are built at about 1 unit to an inch (a player is 72
   units, 6 feet tall), so 1 foot is 12 units: `range:1` reaches 12 units, `range:1000` 12000.
 - **Proposed:** decimals are allowed (`range:2.5`).
-- **Open:** what happens if only one of them is given? I'd suggest a default range of 700 feet (8400
-  units, across any map).
-- **Open:** spread, more than one pellet (shotguns), and view kick.
+- **Built:** with only one of them given, range is 700 feet (8400 units, across any map).
+- **Not yet:** spread, more than one pellet (shotguns), and view kick.
 
 ### `command:`
 
@@ -197,8 +199,9 @@ action.
 Several can go in one line separated by `;`, as in the console.
 
 - **Proposed:** a command that needs cheats (`sv_cheats 1`) still needs them from a script.
-- **Open:** whether some commands should be refused from a script (`quit`, `bind`, `exec`, ...), so a mod
-  someone downloads can't quit the game or rebind their keys. Suggestion: refuse a short list of them.
+- **Built:** a script can't run `quit`, `exit`, `bind`, `unbind`, `unbindall`, `exec`, `alias`, `writecfg`,
+  `host_writeconfig`, `condump`, `lua_run` or `lua_openscript`, so a downloaded mod can't quit the game,
+  change keys or write files.
 
 ### `if`
 
@@ -256,8 +259,9 @@ self.Owner:ViewPunch(Angle(-2, 0, 0))
 .
 ```
 
-- **Proposed:** inside an action, a `lua:` block runs as a step. `self` is the weapon, and holds are
-  `self.ec.<name>`. At the top of the file, it runs once when the file loads.
+- **Built:** inside an action, a `lua:` block runs as a step. `self` is the weapon or entity, `c` is the
+  running action, and holds are read with `ec.get(c, "ammo")` and changed with `ec.set(c, "ammo", 5)`. At
+  the top of the file, it runs once when the file loads.
 - **Open:** Lua uses `.` in its code (`self.Owner`), and a line with only `.` ends the block. That's
   never valid Lua, so it can't clash, but a modder can't write a `lua:` block that needs a line holding only
   `.`.
@@ -365,8 +369,8 @@ done
   because the modder doesn't need to look up numbers.
 - **Proposed:** `changemap:` works like Half-Life's `changelevel`: the player keeps their weapons and
   health, and the `.ec` holds of weapons go with them.
-- **Open:** whether a script's holds reset on a new map or carry over. Suggestion: they carry over
-  through level changes and saved games, and reset on a new game.
+- **Built:** a script's holds carry over through level changes, and reset when the game starts again or
+  `lua_reload` runs. They aren't kept in saved games yet.
 
 ### `include:entity`
 
@@ -428,45 +432,52 @@ done
 - **Decided:** no moving entities (doors, lifts) or monsters for now.
 - **Decided:** no FGD file for Hammer.
 
-## 8. How it compiles (for whoever builds it)
+## 8. How it's built
 
-- **Proposed:** the compiler is written in Lua, in `base/lua/includes/`, and hooks into the loader. A `.ec`
-  file is read, turned into Lua text and run like any Lua file. It's clean-room work: no code from other
-  projects.
-- `include:weapon` makes a `SWEP` table. `fire` becomes `SWEP:PrimaryAttack()`, `fire2` becomes
-  `SWEP:SecondaryAttack()` and `reload` becomes `SWEP:Reload()`.
-- Holds live in the weapon's own table (`self.ec`), which newen already saves with the game.
-- `sound:` becomes `self:EmitSound`, `animplay:` becomes `self:SendWeaponAnim`, and `range:`/`damage:`
-  become `self:ShootBullet{ distance, damage }`, with the range turned from feet into units (x 12).
-- `link:` is checked every frame while the weapon is in hand: the HUD clip and ammo go to the client's
-  ammo counter, and `zoom` sets the field of view through the `CalcView` hook.
-- `command:` becomes `RunConsoleCommand`.
-- `wait:` becomes a timer on the map's clock (`ServerTime`). The waiting state blocks `PrimaryAttack` and
-  `SecondaryAttack` through `SetNextPrimaryFire`/`SetNextSecondaryFire`.
-- A custom action with a `keybind:` becomes a pair of console commands, `+<class>_<action>` and
-  `-<class>_<action>`, like Half-Life's `+attack`. The key is bound to it unless the player already bound
-  that key. The press runs the action, and the release runs its `release:` part. They only do something
-  while the weapon is in hand.
-- **Example:** the `fire` block from section 1 becomes roughly:
+- The compiler is Lua, in `base/lua/includes/ec.lua`, loaded by `init.lua`. The engine's loader
+  (`lua_host.c`) lists `*.ec` beside `*.lua` in `autorun/`, `weapons/` and `entities/`, and hands an `.ec`
+  file to `ec.Compile`, which returns Lua text. Clean-room work: no code from other projects.
+- Each step's Lua goes on the step's own line, so Lua's errors name the `.ec` line. Settings, holds, links
+  and what starts each action are gathered into one table on the last line, which `ec.Finish` turns into a
+  `SWEP`, an `ENT`, or hooks for a script.
+- Each action runs as a coroutine: `wait:` pauses it on the map's clock (`ServerTime`), even in the middle
+  of an `if`. The `Tick` hook wakes it.
+- `include:weapon`: `fire` runs from `SWEP:PrimaryAttack()`, `fire2` from `SecondaryAttack()`, `reload` from
+  `Reload()`. Both fire buttons are automatic, so the fire rate is the `wait:` at the end of `fire`.
+  `Holster()` cancels waiting actions.
+- Links: `hudclip` is the weapon's clip (`Primary.ClipSize` is the hold's max), `hudammo` and `hudalt` are
+  ammo types of their own named `ec_<class>_<hold>`, so the HUD shows them as it does for any Lua weapon.
+  `zoom` is the `CalcView` hook. Other holds are kept in the weapon's or entity's own table (`ecv`), which
+  newen saves with the game.
+- `range:`/`damage:` gathered since the last wait make one shot, fired at the next `wait:` or `done`. A
+  range of 4 feet or less is a melee hit (a trace, `DMG_CLUB`, blood but no bullet hole); a longer one is
+  `ShootBullet` with the range times 12 in units. Without a range, it's 700 feet.
+- A `keybind:` key is a cvar, `ec_key_<class>_<action>`, saved in the config: a player rebinds it with
+  `ec_key_weapon_ec_pistol_aim MOUSE4`. The `KeyEvent` hook runs the action on the press and its
+  `release:` part on the release, and keeps the key from doing anything else then. A weapon's keys only
+  work while it's in hand.
+- `include:entity`: settings go into `ENT:Initialize()`; `touch` is `ENT:Touch` (players only), `use` is
+  `ENT:Use` from the player, `triggered` is `ENT:Use` from anything else (a map's button or trigger),
+  `damaged`/`destroyed` are `ENT:OnTakeDamage`.
+- `include:script`: `mapstart` is the `InitPostEntity` hook, `playerspawn` is `PlayerSpawn`, `npckilled` is
+  `OnNPCKilled`, `consolecmd:` is `concommand.Add`. In a weapon file they run on the player's weapon of that
+  class; in an entity file, on every entity of the class.
 
-```lua
-function SWEP:PrimaryAttack()
-	if self.ec.ammo == 0 then return end
-	self:EmitSound("modname/sounds/fire.wav")
-	self:SendWeaponAnim("fire")
-	ec.take(self, "ammo", 1)
-	self:ShootBullet{ distance = 12000, damage = 20 }
-	ec.wait(self, 0.2)
-end
-```
+**Limits of the first version:**
+- A script's holds (not a weapon's or entity's) aren't kept in saved games, and reset with `lua_reload`.
+- An action waiting when the game is saved doesn't carry on after loading it.
+- `fade:` knows red, green, blue, white, black, yellow, orange and purple.
+- Not tested in the game yet: the tests so far ran the compiler and the examples against a stand-in for
+  the engine.
 
-## 9. Open questions
+## 9. Questions settled by the suggestions
 
-1. Which commands `command:` refuses (section 5). Suggestion: `quit`, `bind`, `unbind`, `exec`, `alias`
-   and anything that writes files.
-2. What the "click" on an empty gun is. Suggestion: nothing unless the modder adds `sound:` in the `if`.
-3. Defaults for range, plus spread, pellets and view kick (section 5).
-4. Whether a weapon being put away cancels its waiting actions (section 4).
-5. Whether a short-range hit (like `quickmelee`) should leave bullet holes and blood like a shot does.
-   Suggestion: yes for blood, no bullet hole when the range is short.
-6. Whether names are case-sensitive (`Fire` vs `fire`). Suggestion: they aren't.
+These were open; the first version follows the suggestions. Any of them can still change.
+
+1. `command:` refuses `quit`, `exit`, `bind`, `unbind`, `unbindall`, `exec`, `alias`, `writecfg`,
+   `host_writeconfig`, `condump`, `lua_run` and `lua_openscript`, and says so in the console.
+2. An empty gun does nothing unless the modder adds a `sound:` in the `if`.
+3. Range is 700 feet if left out. Spread, pellets and view kick aren't in yet.
+4. Putting a weapon away cancels its waiting actions.
+5. A short-range hit (4 feet or less) draws blood but leaves no bullet hole.
+6. Names aren't case-sensitive (`Fire` is `fire`); text in quotes keeps its case.

@@ -171,6 +171,24 @@ static int ListScripts(const char *dir, const char *pattern, char ***out)
 	return sl.count;
 }
 
+// *.lua then *.ec in dir: an .ec file loads after the Lua files it may build on
+static int ListLuaAndEc(const char *dir, char ***out)
+{
+	char **lua, **ecs;
+	int n = ListScripts(dir, "*.lua", &lua);
+	int m = ListScripts(dir, "*.ec", &ecs);
+	if (!m) {
+		Mem_Free(ecs);
+		*out = lua;
+		return n;
+	}
+	lua = Mem_Realloc(lua, sizeof(char *) * (size_t)(n + m));
+	memcpy(lua + n, ecs, sizeof(char *) * (size_t)m);
+	Mem_Free(ecs);
+	*out = lua;
+	return n + m;
+}
+
 static void FreeList(char **list, int n)
 {
 	for (int i = 0; i < n; i++)
@@ -182,7 +200,40 @@ static void FreeList(char **list, int n)
 static char  include_stack[32][MAX_OSPATH];
 static int   include_depth;
 
-// Loads and runs lua/<rel>. Pushes the chunk's results; returns count, or -1 on error (error already reported)
+static qboolean IsEcFile(const char *name)
+{
+	size_t n = strlen(name);
+	return n > 3 && !stricmp(name + n - 3, ".ec");
+}
+
+// An .ec file (docs/EC_LANGUAGE.md) becomes Lua through ec.Compile (lua/includes/ec.lua), which keeps each
+// step on its own line so errors name the .ec line. Pushes the Lua text; false on error (already reported)
+static qboolean CompileEc(const char *rel, const char *src, size_t len)
+{
+	lua_getglobal(L, "ec");
+	if (!lua_istable(L, -1) || lua_getfield(L, -1, "Compile") != LUA_TFUNCTION) {
+		lua_pop(L, lua_istable(L, -1) ? 2 : 1);
+		ReportError("load", va("lua/%s: the EC compiler (lua/includes/ec.lua) isn't loaded", rel));
+		return false;
+	}
+	lua_remove(L, -2);
+	lua_pushlstring(L, src, len);
+	lua_pushfstring(L, "lua/%s", rel);
+	// a plain pcall: a mistake in the file is reported as one line, without the compiler's traceback
+	if (lua_pcall(L, 2, 1, 0) != LUA_OK) {
+		ReportError("load", lua_tostring(L, -1) ? lua_tostring(L, -1) : "(error object isn't a string)");
+		lua_pop(L, 1);
+		return false;
+	}
+	if (!lua_isstring(L, -1)) {
+		lua_pop(L, 1);
+		ReportError("load", va("lua/%s: the EC compiler gave no Lua", rel));
+		return false;
+	}
+	return true;
+}
+
+// Loads and runs lua/<rel> (an .ec file is compiled first). Pushes the chunk's results; returns count, or -1 on error (error already reported)
 static int RunScript(const char *rel, qboolean report_missing)
 {
 	char full[MAX_OSPATH];
@@ -222,7 +273,18 @@ static int RunScript(const char *rel, qboolean report_missing)
 	fclose(f);
 
 	int top = lua_gettop(L);
-	int r = luaL_loadbuffer(L, src, (size_t)len, va("@lua/%s", tried));
+	const char *code = src;
+	size_t codelen = (size_t)len;
+	if (IsEcFile(tried)) {
+		if (!CompileEc(tried, src, (size_t)len)) {
+			Mem_Free(src);
+			return -1;
+		}
+		code = lua_tolstring(L, -1, &codelen);   // the Lua text, kept on the stack while it loads
+	}
+	int r = luaL_loadbuffer(L, code, codelen, va("@lua/%s", tried));
+	if (code != src)
+		lua_remove(L, -2);
 	Mem_Free(src);
 	if (r != LUA_OK) {
 		ReportError("load", lua_tostring(L, -1));
@@ -884,7 +946,7 @@ static int RunHook(const char *name, int nargs, int nres)
 static void LoadClasses(const char *folder, const char *global, const char *lib)
 {
 	char **list;
-	int n = ListScripts(folder, "*.lua", &list);
+	int n = ListLuaAndEc(folder, &list);
 	for (int i = 0; i < n; i++) {
 		char cls[64];
 		Q_strncpy(cls, list[i], sizeof(cls));
@@ -930,7 +992,7 @@ static void StartState(void)
 	lua_settop(L, 0);
 
 	char **list;
-	int n = ListScripts("autorun", "*.lua", &list);
+	int n = ListLuaAndEc("autorun", &list);
 	for (int i = 0; i < n; i++) {
 		RunScript(va("autorun/%s", list[i]), true);
 		lua_settop(L, 0);

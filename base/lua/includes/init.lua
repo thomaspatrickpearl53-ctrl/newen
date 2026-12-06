@@ -274,3 +274,8 @@ function cvars._Changed(name, old, new)
 		if not ok then print("cvar callback for " .. name .. ": " .. tostring(err)) end
 	end
 end
+
+---------------------------------------------------------------- EC
+
+-- the simple mod language: .ec files compile into Lua through this (docs/EC_LANGUAGE.md)
+include("ec.lua")
