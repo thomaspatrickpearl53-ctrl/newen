@@ -545,8 +545,8 @@ the Lua weapons away.
 EC files (`.ec`) make weapons, entities and scripts without writing Lua: settings, numbers called holds,
 and actions made of one step per line. They load like Lua files: `lua/weapons/<class>.ec`,
 `lua/entities/<class>.ec`, and scripts in `lua/autorun/`. A mistake prints the file, the line and what's
-wrong. The whole language is in `docs/EC_LANGUAGE.md`; examples (a pistol, an ammo box, a medkit script)
-are in `base/lua/examples/ec/`, each saying where to copy it.
+wrong. The whole language is in `docs/EC_LANGUAGE.md`; examples (a pistol, a burst rifle, an ammo box, a medkit script)
+are in `base/lua/examples/ec/`, each saying where to copy it, with a beginner's guide in its `README.md`.
 
 ```
 include:weapon
