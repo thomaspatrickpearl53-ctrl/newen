@@ -180,7 +180,7 @@ you, with blood but no bullet hole.
 | Step | Does | In |
 |---|---|---|
 | `sound:"path.wav"` | plays a sound | all |
-| `animplay:name` | plays an animation of the model | weapon, entity |
+| `animplay:name` | plays an animation of the model (a wrong name only prints a warning) | weapon, entity |
 | `range:` / `damage:` | a shot | weapon |
 | `take` `add` `set` `random` `fill` | change holds | all |
 | `wait:2` | waits | all |

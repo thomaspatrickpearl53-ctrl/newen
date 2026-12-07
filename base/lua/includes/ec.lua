@@ -573,13 +573,22 @@ function ec.sound(c, name)
 	end
 end
 
+-- a wrong animation name is a warning (once per name), so the rest of the action still runs
+local warned_anim = {}
+local function badanim(c, name)
+	local key = c.rec.cls .. "/" .. name
+	if warned_anim[key] then return end
+	warned_anim[key] = true
+	print("[EC] " .. c.rec.chunk .. ": animplay: the model has no animation named \"" .. name .. "\"")
+end
+
 function ec.anim(c, name)
 	local o = c.obj
 	if c.rec.kind == "weapon" and o.SendWeaponAnim then
-		o:SendWeaponAnim(name)
+		if not pcall(o.SendWeaponAnim, o, name) then badanim(c, name) end
 	elseif c.rec.kind == "entity" and valid(o) then
 		local seq = o:LookupSequence(name)
-		if seq and seq >= 0 then o:SetSequence(seq) end
+		if seq and seq >= 0 then o:SetSequence(seq) else badanim(c, name) end
 	end
 end
 

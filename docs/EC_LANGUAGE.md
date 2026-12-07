@@ -175,7 +175,7 @@ the hold: when the hold changes, the game thing changes with it.
 | Line | Does | |
 |---|---|---|
 | `sound:"path"` | plays a sound from the player | Decided |
-| `animplay:name` | plays the view model's animation of that name | Decided |
+| `animplay:name` | plays the view model's animation of that name. A name the model doesn't have prints a warning once, and the rest of the action still runs | Decided |
 | `take(1)hold` | takes 1 from a hold | Decided |
 | `add(1)hold` | adds 1 to a hold | Decided |
 | `fill(hold)` / `fill(a*b)` | fills holds to their max for free | Decided |
