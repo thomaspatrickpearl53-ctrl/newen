@@ -9,7 +9,7 @@ The full rules are in `docs/EC_LANGUAGE.md`. This page is the friendly version.
 
 | File | What it is | Copy it into |
 |---|---|---|
-| `weapon_burstrifle.ec` | a rifle: 3-shot bursts, a scope, a melee hit | `lua/weapons/` |
+| `weapon_burstrifle.ec` | a rifle: 3-shot bursts, a scope, a melee hit (explained line by line in `weapon_burstrifle.md`) | `lua/weapons/` |
 | `weapon_ec_pistol.ec` | a pistol with hold-to-aim and quick melee | `lua/weapons/` |
 | `ec_ammobox.ec` | an ammo box for the pistol | `lua/entities/` |
 | `ec_medkit.ec` | a script: a medkit key and a heal command | `lua/autorun/` |
